@@ -1,5 +1,7 @@
 import express from 'express'
 import cors from 'cors'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import { initializeDatabase } from './db/init.js'
 import { getDb } from './db/client.js'
 import { authRequired } from './middleware/auth.js'
@@ -12,11 +14,17 @@ import usersRouter from './routes/users.js'
 import statsRouter from './routes/stats.js'
 import systemRouter from './routes/system.js'
 
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
 initializeDatabase()
 
 const app = express()
 
-app.use(cors({ origin: 'http://localhost:5173' }))
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',')
+  : ['http://localhost:5173']
+app.use(cors({ origin: allowedOrigins, credentials: true }))
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true }))
 
@@ -29,6 +37,13 @@ app.use('/api/stats', statsRouter)
 app.use('/api/system', systemRouter)
 app.get('/api/roles', authRequired, (req, res) => {
   res.json(getDb().prepare('SELECT * FROM roles').all())
+})
+
+// 托管前端静态文件
+const distPath = path.resolve(__dirname, '..', 'dist')
+app.use(express.static(distPath))
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'))
 })
 
 app.use((err, req, res, _next) => {

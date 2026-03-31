@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: shengsi-book-system
+    runtime: node
+    region: singapore
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22.5.0
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /data/shengsibu.db
+    disk:
+      name: sqlite-data
+      mountPath: /data
+      sizeGB: 1
